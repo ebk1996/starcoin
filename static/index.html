@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07111f">
+<title>STARCOIN | Digital Asset Exchange</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#101e30;--line:#26394f;--blue:#579cff;--green:#2bd39a;--text:#edf4ff;--muted:#96a9c0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,Arial}
+header{padding:20px 5%;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:24px;font-weight:900;letter-spacing:2px}.logo span{color:var(--blue)}
+main{max-width:1150px;margin:45px auto;padding:0 20px}
+h1{font-size:clamp(35px,6vw,55px);margin:10px 0}
+h2{font-size:20px}
+p,.muted{color:var(--muted);line-height:1.6}
+.eyebrow{color:var(--blue);letter-spacing:2px;font-size:11px;font-weight:bold}
+.warning{color:#f4c96c;border:1px solid #725b2c;border-radius:20px;padding:8px 12px;font-size:12px}
+.grid{display:grid;grid-template-columns:1.5fr 1fr;gap:18px;margin-top:30px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:20px;min-width:0}
+.markets{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:25px}
+.market{background:#0a1727;border:1px solid var(--line);padding:16px;border-radius:12px}
+.market b{color:var(--muted);font-size:13px}
+.price{font-size:24px;font-weight:800;margin:10px 0}
+.up{color:var(--green)}
+label{display:block;color:var(--muted);font-size:12px;margin:14px 0 6px}
+input,select{width:100%;background:#071421;border:1px solid var(--line);padding:12px;border-radius:8px;color:white}
+button{border:0;border-radius:8px;background:var(--blue);color:#06111e;font-weight:800;padding:12px 16px;cursor:pointer}
+button.secondary{background:#1c3047;color:white;border:1px solid var(--line)}
+button:disabled{opacity:.5}
+.full{width:100%;margin-top:16px}
+.row{display:flex;gap:10px;margin-top:12px}
+.row>*{flex:1;min-width:0}
+.hidden{display:none}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:12px 5px;text-align:left;border-bottom:1px solid var(--line)}
+th{color:var(--muted)}
+#auth,#portfolio{margin-top:20px}
+.status{font-size:12px;color:var(--muted);margin-top:12px}
+footer{text-align:center;color:var(--muted);padding:40px;font-size:12px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.markets{grid-template-columns:1fr}.row{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">✦ STAR<span>COIN</span></div>
+<button class="secondary" id="account" onclick="toggleAuth()">Sign in</button>
+</header>
+<main>
+<div class="eyebrow">DIGITAL ASSET EXCHANGE</div>
+<h1>Trade beyond limits.</h1>
+<p>One platform. Your digital asset ecosystem.</p>
+<div class="warning">DEMO MODE — NO REAL CUSTOMER FUNDS</div>
+
+<section class="markets" id="markets"></section>
+
+<div class="grid">
+<section class="panel">
+<h2>Market overview</h2>
+<p>Market prices below are illustrative demo data.</p>
+<div class="panel">
+<h3>STARCOIN EXCHANGE</h3>
+<div style="font-size:30px;color:#579cff">✦</div>
+<p>Trading interface and account management.</p>
+</div>
+<h2>Recent orders</h2>
+<div id="history">Sign in to view your orders.</div>
+</section>
+
+<section class="panel">
+<h2>Place an order</h2>
+<label>Trading pair</label>
+<select id="market">
+<option>BTC/USD</option>
+<option>ETH/USD</option>
+<option>STAR/USD</option>
+</select>
+<label>Side</label>
+<select id="side">
+<option value="buy">Buy</option>
+<option value="sell">Sell</option>
+</select>
+<label>Order type</label>
+<select id="type" onchange="document.getElementById('price').disabled=this.value==='market'">
+<option value="limit">Limit</option>
+<option value="market">Market</option>
+</select>
+<label>Quantity</label>
+<input id="quantity" type="number" min="0" step="any" placeholder="0.00">
+<label>Limit price (USD)</label>
+<input id="price" type="number" min="0" step="any" placeholder="0.00">
+<button class="full" onclick="placeOrder()">Submit demo order</button>
+<div class="status" id="orderMessage">Orders are queued, not executed.</div>
+</section>
+</div>
+
+<section id="auth" class="panel hidden">
+<h2>Account access</h2>
+<label>Email</label>
+<input id="email" type="email" autocomplete="email">
+<label>Password (minimum 12 characters)</label>
+<input id="password" type="password" autocomplete="current-password">
+<div class="row">
+<button onclick="register()">Register</button>
+<button class="secondary" onclick="login()">Sign in</button>
+</div>
+<div id="authMessage" class="status"></div>
+</section>
+
+<section id="portfolio" class="panel hidden">
+<h2>My portfolio</h2>
+<div id="balances"></div>
+<h2>Order history</h2>
+<div id="orders"></div>
+<button class="secondary" onclick="logout()">Sign out</button>
+</section>
+</main>
+<footer>
+STARCOIN · Independent demo exchange<br>
+No deposits, withdrawals, custody, blockchain settlement, or real-money trading.
+</footer>
+<script>
+let token=localStorage.getItem('starcoin_token')||'';
+
+async function api(path,body){
+ const headers={'Content-Type':'application/json'};
+ if(token) headers.Authorization='Bearer '+token;
+ const r=await fetch('/api/'+path,{
+  method:body?'POST':'GET',headers,
+  body:body?JSON.stringify(body):undefined
+ });
+ const d=await r.json();
+ if(!r.ok)throw Error(d.error||'Request failed');
+ return d;
+}
+
+async function load(){
+ try{
+  const d=await api('markets');
+  document.getElementById('markets').innerHTML=d.markets.map(m=>
+   `<div class="market"><b>${m.symbol}</b>
+   <div class="price">$${Number(m.price).toLocaleString()}</div>
+   <span class="up">+${m.change}%</span></div>`
+  ).join('');
+  if(token)await loadPortfolio();
+ }catch(e){console.error(e)}
+}
+
+function toggleAuth(){
+ document.getElementById('auth').classList.toggle('hidden');
+}
+
+async function register(){
+ try{
+  const d=await api('register',{
+   email:document.getElementById('email').value,
+   password:document.getElementById('password').value
+  });
+  token=d.token;
+  localStorage.setItem('starcoin_token',token);
+  document.getElementById('authMessage').textContent='Account created.';
+  await loadPortfolio();
+ }catch(e){
+  document.getElementById('authMessage').textContent=e.message;
+ }
+}
+
+async function login(){
+ try{
+  const d=await api('login',{
+   email:document.getElementById('email').value,
+   password:document.getElementById('password').value
+  });
+  token=d.token;
+  localStorage.setItem('starcoin_token',token);
+  await loadPortfolio();
+ }catch(e){
+  document.getElementById('authMessage').textContent=e.message;
+ }
+}
+
+async function loadPortfolio(){
+ try{
+  const b=await api('private/balances');
+  document.getElementById('portfolio').classList.remove('hidden');
+  document.getElementById('account').textContent='My portfolio';
+  document.getElementById('balances').innerHTML=
+   '<table><tr><th>Asset</th><th>Available</th></tr>'+
+   b.balances.map(x=>`<tr><td>${x.asset}</td><td>${Number(x.available).toLocaleString()}</td></tr>`).join('')+
+   '</table>';
+  const o=await api('private/orders');
+  document.getElementById('orders').innerHTML=o.orders.length?
+   '<table><tr><th>Market</th><th>Side</th><th>Quantity</th><th>Status</th></tr>'+
+   o.orders.map(x=>`<tr><td>${x.market}</td><td>${x.side}</td><td>${x.quantity}</td><td>${x.status}</td></tr>`).join('')+
+   '</table>':'No orders yet.';
+  document.getElementById('auth').classList.add('hidden');
+ }catch(e){logout()}
+}
+
+async function placeOrder(){
+ try{
+  const d=await api('private/orders',{
+   market:document.getElementById('market').value,
+   side:document.getElementById('side').value,
+   type:document.getElementById('type').value,
+   quantity:document.getElementById('quantity').value,
+   price:document.getElementById('price').value
+  });
+  document.getElementById('orderMessage').textContent=
+   'Order queued: '+d.order_id+'. No execution or settlement.';
+  await loadPortfolio();
+ }catch(e){
+  document.getElementById('orderMessage').textContent=e.message;
+  if(!token)toggleAuth();
+ }
+}
+
+function logout(){
+ token='';
+ localStorage.removeItem('starcoin_token');
+ document.getElementById('portfolio').classList.add('hidden');
+ document.getElementById('account').textContent='Sign in';
+}
+
+load();
+</script>
+</body>
+</html>

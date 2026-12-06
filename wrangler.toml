@@ -1,0 +1,24 @@
+name = "starcoin"
+main = "src/worker.py"
+compatibility_date = "2026-12-05"
+compatibility_flags = ["python_workers"]
+workers_dev = true
+
+[[routes]]
+pattern = "starcoin.trade"
+custom_domain = true
+
+[assets]
+directory = "./static"
+binding = "ASSETS"
+run_worker_first = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "starcoin-db"
+database_id = "a6f89777-3a16-4761-aab7-7176da5a4e15"
+migrations_dir = "migrations"
+
+[vars]
+APP_NAME = "STARCOIN"
+DEMO_MODE = "true"
