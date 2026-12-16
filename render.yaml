@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: starcoin-nft-api
+    runtime: docker
+    rootDir: services/nft-api
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
